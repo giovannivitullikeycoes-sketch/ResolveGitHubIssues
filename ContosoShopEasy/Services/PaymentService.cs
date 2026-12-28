@@ -20,10 +20,8 @@ namespace ContosoShopEasy.Services
         // Vulnerable payment processing method
         public bool ProcessPayment(string cardNumber, string cardHolderName, string expiryDate, string cvv, decimal amount)
         {
-            // Security vulnerability: Log sensitive payment information
-            Console.WriteLine($"[DEBUG] Processing payment for card: {cardNumber}");
-            Console.WriteLine($"[DEBUG] Card holder: {cardHolderName}");
-            Console.WriteLine($"[DEBUG] Expiry: {expiryDate}, CVV: {cvv}");
+            string maskedCardNumber = MaskCardNumber(cardNumber);
+            Console.WriteLine($"[DEBUG] Processing payment for card: {maskedCardNumber}");
             Console.WriteLine($"[DEBUG] Amount: ${amount}");
             
             // Security vulnerability: Log configuration details
@@ -34,13 +32,13 @@ namespace ContosoShopEasy.Services
             // Simulate payment validation (vulnerable)
             if (!ValidateCardNumber(cardNumber))
             {
-                Console.WriteLine($"[ERROR] Invalid card number: {cardNumber}");
+                Console.WriteLine($"[ERROR] Invalid card number: {maskedCardNumber}");
                 return false;
             }
 
             if (!ValidateExpiryDate(expiryDate))
             {
-                Console.WriteLine($"[ERROR] Invalid or expired date: {expiryDate}");
+                Console.WriteLine("[ERROR] Invalid or expired card");
                 return false;
             }
 
@@ -51,14 +49,11 @@ namespace ContosoShopEasy.Services
             // Security vulnerability: Generate predictable transaction IDs
             string transactionId = GenerateTransactionId(cardNumber, amount);
             
-            // Security vulnerability: Store sensitive card data
             var paymentInfo = new PaymentInfo
             {
                 Method = PaymentMethod.CreditCard,
-                CardNumber = cardNumber, // Should never store full card numbers
+                MaskedCardNumber = maskedCardNumber,
                 CardHolderName = cardHolderName,
-                ExpiryDate = expiryDate,
-                CVV = cvv, // Should never store CVV
                 Amount = amount,
                 ProcessedDate = DateTime.UtcNow,
                 Status = PaymentStatus.Approved,
@@ -68,8 +63,7 @@ namespace ContosoShopEasy.Services
             Console.WriteLine($"[SUCCESS] Payment processed successfully!");
             Console.WriteLine($"[DEBUG] Transaction ID: {transactionId}");
             
-            // Security vulnerability: Log complete payment details
-            Console.WriteLine($"[LOG] Payment completed - Card: {cardNumber}, Amount: ${amount}, Transaction: {transactionId}");
+            Console.WriteLine($"[LOG] Payment completed - Card: {maskedCardNumber}, Amount: ${amount}, Transaction: {transactionId}");
 
             return true;
         }
@@ -117,6 +111,19 @@ namespace ContosoShopEasy.Services
             string amountStr = amount.ToString("F2").Replace(".", "");
             
             return $"TXN_{timestamp}_{lastFour}_{amountStr}";
+        }
+
+        private static string MaskCardNumber(string cardNumber)
+        {
+            if (string.IsNullOrWhiteSpace(cardNumber))
+                return "****";
+
+            string normalized = cardNumber.Replace(" ", "").Replace("-", "");
+            string lastFour = normalized.Length >= 4
+                ? normalized.Substring(normalized.Length - 4)
+                : normalized;
+
+            return $"****{lastFour}";
         }
 
         public bool RefundPayment(string transactionId, decimal amount)

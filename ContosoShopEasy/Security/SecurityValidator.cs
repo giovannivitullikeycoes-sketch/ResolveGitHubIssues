@@ -84,8 +84,7 @@ namespace ContosoShopEasy.Security
             if (string.IsNullOrEmpty(cardNumber))
                 return false;
 
-            // Security vulnerability: Log full credit card number
-            Console.WriteLine($"[DEBUG] Validating credit card: {cardNumber}");
+            Console.WriteLine($"[DEBUG] Validating credit card: {MaskCardNumber(cardNumber)}");
 
             // Remove spaces and dashes
             cardNumber = cardNumber.Replace(" ", "").Replace("-", "");
@@ -99,6 +98,19 @@ namespace ContosoShopEasy.Security
 
             Console.WriteLine("[WARNING] Invalid credit card format");
             return false;
+        }
+
+        private static string MaskCardNumber(string cardNumber)
+        {
+            if (string.IsNullOrWhiteSpace(cardNumber))
+                return "****";
+
+            string normalized = cardNumber.Replace(" ", "").Replace("-", "");
+            string lastFour = normalized.Length >= 4
+                ? normalized.Substring(normalized.Length - 4)
+                : normalized;
+
+            return $"****{lastFour}";
         }
 
         // Security vulnerability: Predictable token generation (simplified)
